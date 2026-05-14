@@ -1,12 +1,12 @@
 import { View, Text } from 'react-native'
 import React from 'react'
 
-const CounterTwo = () => {
+const RootNavigator = () => {
     return (
         <View>
-            <Text>CounterTwo</Text>
+            <Text>RootNavigator</Text>
         </View>
     )
 }
 
-export default CounterTwo;
+export default RootNavigator

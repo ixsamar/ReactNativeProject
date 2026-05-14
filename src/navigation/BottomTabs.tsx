@@ -1,12 +1,12 @@
 import { View, Text } from 'react-native'
 import React from 'react'
 
-const CounterOne = () => {
+const BottomTabs = () => {
     return (
         <View>
-            <Text>CounterOne</Text>
+            <Text>BottomTabs</Text>
         </View>
     )
 }
 
-export default CounterOne;
+export default BottomTabs

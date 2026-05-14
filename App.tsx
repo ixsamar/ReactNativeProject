@@ -1,23 +1,21 @@
-import React from 'react';
-import { Button, Text, View } from 'react-native';
-import { store } from './src/stateManagement/store';
+import { Image, View } from 'react-native'
+import React from 'react'
+import RootNavigator from './src/navigation/RootNavigator'
+import { images } from './src/utills/Images'
 
 const App = () => {
-
-  const { count, increment, decrement } = store()
-
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>{count}</Text>
+    <View>
+      {/* <RootNavigator /> */}
 
-      <Button title="Count Increase" onPress={increment} />
-      <Button title="Count Decrease" onPress={decrement} />
+      <Image source={images.TestOne} />
+
+      {/* <Image source={images.TestTwo} /> */}
+
+
 
     </View>
   )
 }
 
-export default App;
-
-
-
+export default App
