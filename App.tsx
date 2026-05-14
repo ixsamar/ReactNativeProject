@@ -1,24 +1,23 @@
-import { View, Text, Button } from 'react-native'
-import React from 'react'
-import { store } from './src/stateManagement/store'
-
+import React from 'react';
+import { Button, Text, View } from 'react-native';
+import { store } from './src/stateManagement/store';
 
 const App = () => {
 
-  const { count, increment, decrement } = store();
+  const { count, increment, decrement } = store()
 
   return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', }}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <Text>{count}</Text>
 
-      <Text style={{ fontSize: 40 }}>{count}</Text>
-
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-        <Button title='Increment' onPress={increment} />
-        <Button title='Decrement' onPress={decrement} />
-      </View>
+      <Button title="Count Increase" onPress={increment} />
+      <Button title="Count Decrease" onPress={decrement} />
 
     </View>
   )
 }
 
 export default App;
+
+
+
