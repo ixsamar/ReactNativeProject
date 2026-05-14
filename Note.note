@@ -1,0 +1,9 @@
+//SVG 
+yarn add react-native-svg //install
+yarn add --dev react-native-svg-transformer //install
+metro.config.js //update the code
+
+
+//Navigations
+npm install @react-navigation/native
+npm install react-native-screens react-native-safe-area-context
