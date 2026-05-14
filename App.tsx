@@ -1,45 +1,24 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import { View, Text, Button } from 'react-native'
+import React, { useState } from 'react'
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+const App = () => {
+  const [count, setCount] = useState<number>(0);
+
+  // const { } = store();
 
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
-  );
-}
+    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', }}>
 
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
+      <Text style={{ fontSize: 40 }}>{count}</Text>
 
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+        <Button title='Increment' onPress={() => { setCount(count + 1) }} />
+        <Button title='Decrement' onPress={() => { setCount(count - 1) }} />
+      </View>
+
     </View>
-  );
+  )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
 
 export default App;
