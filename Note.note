@@ -3,12 +3,34 @@ yarn add react-native-svg //install
 yarn add --dev react-native-svg-transformer //install
 metro.config.js //update the code
 
+//Lottie
+yarn add lottie-react-native // install
+
 
 //Navigations
 npm install @react-navigation/native
 npm install react-native-screens react-native-safe-area-context
+npm install @react-navigation/native-stack
+//DrawerNav
+npm install react-native-reanimated
+npm install react-native-gesture-handler
+npm install react-native-worklets (if you get issue with Unable to find a specification for `RNWorklets` then install this)cd ios --> pod install --repo-update
+--> index.js
+import 'react-native-gesture-handler';
+--> babel.config.js
+plugins: ['react-native-reanimated/plugin']
+//Bottom Nav
+npm i @react-navigation/bottom-tabs
 
-//Lottie
-yarn add lottie-react-native // install
+//Icons
+
+
+
+
+
+
+
+
+
 
 

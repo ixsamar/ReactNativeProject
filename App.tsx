@@ -1,17 +1,14 @@
-import { Image, View } from 'react-native'
-import React from 'react'
-import RootNavigator from './src/navigation/RootNavigator'
-import ImagesDemo from './src/screens/ImagesDemo'
+import { View } from 'react-native';
+import React from 'react';
+import RootNavigator from './src/navigation/RootNavigator';
 
 const App = () => {
   return (
-    <View>
-      {/* <RootNavigator /> */}
-
-      <ImagesDemo />
-
+    <View style={{ flex: 1 }}>
+      <RootNavigator />
     </View>
-  )
-}
+  );
+};
 
-export default App
+export default App;
+
