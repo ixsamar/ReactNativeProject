@@ -15,6 +15,7 @@ npm install @react-navigation/native-stack
 npm install react-native-reanimated
 npm install react-native-gesture-handler
 npm install react-native-worklets (if you get issue with Unable to find a specification for `RNWorklets` then install this)cd ios --> pod install --repo-update
+LogBox.ignoreLogs(['InteractionManager has been deprecated']); <-> if you get warning like 'InteractionManager has been deprecated' keep the code in App.tsx, import it from react-native
 --> index.js
 import 'react-native-gesture-handler';
 --> babel.config.js
