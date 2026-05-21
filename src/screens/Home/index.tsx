@@ -12,9 +12,8 @@ const Home = () => {
                 alignItems: 'center',
             }}
         >
-            <Text>Home</Text>
+            <Text>AI Chat boot</Text>
 
-            <IconI name="arrow-back-outline" size={30} color="red" />
         </SafeAreaView>
     );
 };

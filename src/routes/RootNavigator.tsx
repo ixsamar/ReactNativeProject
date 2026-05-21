@@ -4,7 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createDrawerNavigator } from '@react-navigation/drawer';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { BottomParamList, DrawerParamList, RootStackParamList } from './types';
-
+import IconI from 'react-native-vector-icons/Ionicons';
 import DrawerNav from './DrawerNav';
 import Home from '../screens/Home';
 import Settings from '../screens/Settings';
@@ -34,7 +34,30 @@ const DrawerNavigator = () => {
 
 const BottomNavigator = () => {
     return (
-        <Bottom.Navigator screenOptions={{ headerShown: false }}>
+        <Bottom.Navigator screenOptions={({ route }) => ({
+            headerShown: false,
+            tabBarActiveTintColor: '#007AFF',
+            tabBarInactiveTintColor: 'gray',
+
+            tabBarIcon: ({ color, size, focused }) => {
+                let iconName;
+
+                if (route.name === 'Home') {
+                    iconName = focused ? 'home' : 'home-outline';
+                } else if (route.name === 'Settings') {
+                    iconName = focused ? 'settings' : 'settings-outline';
+                }
+
+                return (
+                    <IconI
+                        name={iconName || ''}
+                        size={size || 24}
+                        color={color}
+                    />
+                );
+            },
+        })}
+        >
             <Bottom.Screen name='Home' component={Home} />
             <Bottom.Screen name='Settings' component={Settings} />
         </Bottom.Navigator>

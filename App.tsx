@@ -1,5 +1,5 @@
 import React from 'react';
-import RootNavigator from './src/navigation/RootNavigator';
+import RootNavigator from './src/routes/RootNavigator';
 
 const App = () => {
   return (
