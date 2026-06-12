@@ -8,6 +8,7 @@ import IconI from 'react-native-vector-icons/Ionicons';
 import DrawerNav from './DrawerNav';
 import Home from '../screens/Home';
 import Settings from '../screens/Settings';
+import Offline from '../screens/Offline';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Drawer = createDrawerNavigator<DrawerParamList>();
@@ -18,6 +19,8 @@ const RootNavigator = () => {
         <NavigationContainer>
             <Stack.Navigator screenOptions={{ headerShown: false }}>
                 <Stack.Screen name='DrawerNavigator' component={DrawerNavigator} />
+                <Stack.Screen name='Offline' component={Offline} />
+
             </Stack.Navigator>
         </NavigationContainer>
     )

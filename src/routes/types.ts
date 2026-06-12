@@ -1,6 +1,7 @@
 export type RootStackParamList = {
   DrawerNavigator: undefined;
   ImagesDemo: undefined;
+  Offline: undefined;
 };
 
 export type DrawerParamList = {

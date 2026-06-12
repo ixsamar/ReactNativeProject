@@ -1,9 +1,10 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Text, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import IconI from 'react-native-vector-icons/Ionicons';
+import { useNavigation } from '@react-navigation/native';
 
 const Home = () => {
+    const navigation = useNavigation();
     return (
         <SafeAreaView
             style={{
@@ -12,7 +13,9 @@ const Home = () => {
                 alignItems: 'center',
             }}
         >
-            <Text>AI Chat boot</Text>
+            <TouchableOpacity onPress={() => { navigation.navigate('Offline' as never) }}>
+                <Text>Offline</Text>
+            </TouchableOpacity>
 
         </SafeAreaView>
     );
