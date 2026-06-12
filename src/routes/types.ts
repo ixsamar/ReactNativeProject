@@ -1,7 +1,7 @@
 export type RootStackParamList = {
   DrawerNavigator: undefined;
   ImagesDemo: undefined;
-  Offline: undefined;
+  Offline: { initialTab: 'new' | 'queue' | 'failed' };
 };
 
 export type DrawerParamList = {
