@@ -14,30 +14,22 @@ const Home = () => {
     isConnected,
     isSyncing,
     uploadProgress,
-    storageUsedBytes,
-    storageFreeBytes,
-    storageTotalBytes,
     loadQueueFromStorage,
-    refreshStorageStats,
+    isOfflineSimulated,
+    toggleSimulateOffline,
   } = useOfflineStore();
 
   useEffect(() => {
     loadQueueFromStorage();
     SyncManager.initialize();
 
-    const interval = setInterval(() => {
-      refreshStorageStats();
-    }, 10000);
-
     return () => {
-      clearInterval(interval);
       SyncManager.destroy();
     };
-  }, [loadQueueFromStorage, refreshStorageStats]);
+  }, [loadQueueFromStorage]);
 
   const pendingCount = queue.filter((f) => f.status === 'Pending' || f.status === 'Uploading').length;
   const failedCount = queue.filter((f) => f.status === 'Failed').length;
-  const doneCount = queue.filter((f) => f.status === 'Uploaded').length;
 
   const progressAnim = useRef(new Animated.Value(0)).current;
 
@@ -51,16 +43,7 @@ const Home = () => {
     } else {
       progressAnim.setValue(0);
     }
-  }, [uploadProgress?.overallProgress, isSyncing]);
-
-  const formatBytes = (bytes: number, decimals = 2) => {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const dm = decimals < 0 ? 0 : decimals;
-    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
-  };
+  }, [uploadProgress, isSyncing, progressAnim]);
 
   const navigateToOfflineTab = (tab: 'new' | 'queue' | 'failed') => {
     navigation.navigate('Offline', { initialTab: tab });
@@ -95,7 +78,11 @@ const Home = () => {
             <View style={styles.syncHeader}>
               <View style={styles.syncTitleRow}>
                 <Icon name="cloud-upload" size={18} color="#007AFF" style={styles.pulseIcon} />
-                <Text style={styles.syncTitle}>Uploading Submissions...</Text>
+                <Text style={styles.syncTitle}>
+                  {uploadProgress.totalForms > 1
+                    ? `Uploading Submissions (${uploadProgress.currentFormIndex}/${uploadProgress.totalForms})...`
+                    : 'Uploading Submissions...'}
+                </Text>
               </View>
               <Text style={styles.syncPercent}>{uploadProgress.overallProgress}%</Text>
             </View>
@@ -118,10 +105,12 @@ const Home = () => {
 
             <View style={styles.syncSubInfo}>
               <Text style={styles.syncDetailText} numberOfLines={1}>
-                Uploading: {uploadProgress.activeFileName}
+                Uploading: {uploadProgress.activeFileName} ({uploadProgress.fileProgress}%)
               </Text>
               <Text style={styles.syncProgressText}>
-                Done: {doneCount} | Pending: {pendingCount}
+                {uploadProgress.totalForms > 1
+                  ? `App ${uploadProgress.currentFormIndex} of ${uploadProgress.totalForms}`
+                  : '1 Application'}
               </Text>
             </View>
           </TouchableOpacity>
@@ -160,15 +149,30 @@ const Home = () => {
           </TouchableOpacity>
         ) : null}
 
-        {/* Local Disk Space Gauge */}
-        <View style={styles.storageCard}>
-          <View style={styles.storageHeader}>
-            <View style={styles.storageTitleRow}>
-              <Icon name="disc-outline" size={18} color="#007AFF" />
-              <Text style={styles.storageTitle}>Available Free Memory</Text>
-            </View>
-            <Text style={styles.storageUsedText}>{formatBytes(storageFreeBytes)}</Text>
+
+
+        {/* Network Simulation Controller Card */}
+        <View style={styles.simRowCard}>
+          <View style={styles.simTitleRow}>
+            <Icon
+              name={isOfflineSimulated ? "cloud-offline-outline" : "wifi-outline"}
+              size={16}
+              color={isOfflineSimulated ? "#FF3B30" : "#34C759"}
+            />
+            <Text style={[styles.simTitle, { color: isOfflineSimulated ? "#FF3B30" : "#34C759" }]}>
+              {isOfflineSimulated ? 'Internet OFF' : 'Internet ON'}
+            </Text>
           </View>
+          <TouchableOpacity
+            style={[
+              styles.simSwitch,
+              isOfflineSimulated ? styles.simSwitchRed : styles.simSwitchGreen,
+            ]}
+            onPress={toggleSimulateOffline}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.simSwitchKnob, isOfflineSimulated ? styles.simSwitchKnobLeft : styles.simSwitchKnobRight]} />
+          </TouchableOpacity>
         </View>
 
         {/* Section Heading */}
@@ -428,6 +432,52 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#1C1C1E',
     marginLeft: 6,
+  },
+  simRowCard: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#F9F9FC',
+    borderRadius: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    marginBottom: 24,
+    borderWidth: 1,
+    borderColor: '#E5E5EA',
+  },
+  simTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  simTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginLeft: 6,
+  },
+  simSwitch: {
+    width: 44,
+    height: 24,
+    borderRadius: 12,
+    padding: 2,
+    justifyContent: 'center',
+  },
+  simSwitchGreen: {
+    backgroundColor: '#34C759',
+  },
+  simSwitchRed: {
+    backgroundColor: '#FF3B30',
+  },
+  simSwitchKnob: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+  },
+  simSwitchKnobLeft: {
+    alignSelf: 'flex-start',
+  },
+  simSwitchKnobRight: {
+    alignSelf: 'flex-end',
   },
   storageUsedText: {
     fontSize: 14,

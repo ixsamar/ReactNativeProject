@@ -138,6 +138,20 @@ export const FormEditModal: React.FC<FormEditModalProps> = ({ visible, form, onC
     setIsSaving(true);
 
     try {
+      // Check device storage limit (90% full)
+      const stats = await StorageService.getStorageStats();
+      if (stats.totalBytes > 0) {
+        const filledPercentage = ((stats.totalBytes - stats.freeBytes) / stats.totalBytes) * 100;
+        if (filledPercentage >= 90) {
+          setIsSaving(false);
+          Alert.alert(
+            'Storage Limit Reached',
+            'You reached the limit to store in offline.'
+          );
+          return;
+        }
+      }
+
       const updatedFields = {
         name,
         description,

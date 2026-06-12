@@ -1,6 +1,34 @@
+import { Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 
-const ATTACHMENTS_DIR = `${RNFS.DocumentDirectoryPath}/offline_attachments`;
+/**
+ * Resolves local file paths to handle dynamic iOS container GUID rotation on simulators
+ */
+export const resolveLocalUri = (uri: string): string => {
+  if (!uri) return uri;
+  if (Platform.OS !== 'ios') return uri;
+
+  const targetIndicator = '/Documents/HouseApplications/';
+  const index = uri.indexOf(targetIndicator);
+  if (index !== -1) {
+    const filename = uri.substring(index + targetIndicator.length);
+    return `${RNFS.DocumentDirectoryPath}/HouseApplications/${filename}`;
+  }
+
+  const docIndicator = '/Documents/';
+  const docIndex = uri.indexOf(docIndicator);
+  if (docIndex !== -1) {
+    const filename = uri.substring(docIndex + docIndicator.length);
+    return `${RNFS.DocumentDirectoryPath}/${filename}`;
+  }
+
+  return uri;
+};
+
+const APP_FOLDER_NAME = 'HouseApplications';
+const ATTACHMENTS_DIR = Platform.OS === 'android'
+  ? `${RNFS.DownloadDirectoryPath}/${APP_FOLDER_NAME}`
+  : `${RNFS.DocumentDirectoryPath}/${APP_FOLDER_NAME}`;
 const DATA_DIR = `${RNFS.DocumentDirectoryPath}/offline_data`;
 
 export interface StorageStats {
@@ -10,6 +38,13 @@ export interface StorageStats {
 }
 
 export const StorageService = {
+  /**
+   * Resolves local file paths to handle dynamic iOS container GUID rotation on simulators
+   */
+  resolveLocalUri(uri: string): string {
+    return resolveLocalUri(uri);
+  },
+
   /**
    * Initialize local directories for offline storage
    */
@@ -70,7 +105,8 @@ export const StorageService = {
    */
   async deleteFile(filePath: string): Promise<void> {
     try {
-      const cleaned = this.cleanPath(filePath);
+      const resolved = resolveLocalUri(filePath);
+      const cleaned = this.cleanPath(resolved);
       const exists = await RNFS.exists(cleaned);
       if (exists) {
         await RNFS.unlink(cleaned);

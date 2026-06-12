@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ScrollView,
   StatusBar,
+  Alert,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -40,7 +41,82 @@ export const OfflineScreen = () => {
     uploadProgress,
     loadQueueFromStorage,
     refreshStorageStats,
+    deleteForm,
   } = useOfflineStore();
+
+  const handleDeleteForm = (id: string, name: string) => {
+    Alert.alert(
+      'Confirm Delete',
+      `Are you sure you want to delete "${name}"? This will also remove any cached files.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            await deleteForm(id);
+          },
+        },
+      ]
+    );
+  };
+
+  const formatFullDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const renderQueueCard = (form: FormSubmission) => {
+    return (
+      <View key={form.id} style={styles.queueCard}>
+        <View style={styles.cardMainRow}>
+          {/* Left Side: Info */}
+          <View style={styles.cardInfoCol}>
+            <Text style={styles.queueTitle} numberOfLines={1}>
+              {form.name}
+            </Text>
+            <Text style={styles.cardSubText} numberOfLines={1}>
+              {form.category} • {form.price}
+            </Text>
+            <Text style={styles.cardDateText}>
+              Submitted: {formatFullDate(form.submittedAt)}
+            </Text>
+          </View>
+
+          {/* Right Side: Status & Action Icons */}
+          <View style={styles.cardActionsCol}>
+            {/* Status Badge */}
+            <View style={[styles.statusBadge, getStatusStyle(form.status), { marginBottom: 6 }]}>
+              {getStatusIcon(form.status)}
+              <Text style={styles.statusBadgeText}>{form.status}</Text>
+            </View>
+
+            {/* Action Icons Row */}
+            <View style={styles.iconActionsRow}>
+              <TouchableOpacity
+                onPress={() => {
+                  setPreviewForm(form);
+                  setPreviewVisible(true);
+                }}
+                style={styles.iconBtn}
+                accessibilityLabel="View details"
+              >
+                <Icon name="eye-outline" size={20} color="#007AFF" />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => handleDeleteForm(form.id, form.name)}
+                style={[styles.iconBtn, { marginLeft: 12 }]}
+                accessibilityLabel="Delete application"
+              >
+                <Icon name="trash-outline" size={20} color="#FF3B30" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </View>
+    );
+  };
 
   // Load storage data and start connection sync listener
   useEffect(() => {
@@ -139,37 +215,68 @@ export const OfflineScreen = () => {
       </View>
 
       {/* Real-time active queue progress tracker */}
-      {isSyncing && uploadProgress && (
+      {isSyncing && uploadProgress ? (
         <View style={styles.progressCard}>
           <View style={styles.progressHeader}>
             <View style={styles.progressHeaderLeft}>
               <Icon name="cloud-upload" size={18} color="#007AFF" style={styles.pulseIcon} />
-              <Text style={styles.progressTitle}>Syncing Queue...</Text>
+              <Text style={styles.progressTitle}>
+                {uploadProgress.totalForms > 1
+                  ? `Syncing Queue (${uploadProgress.currentFormIndex}/${uploadProgress.totalForms})...`
+                  : 'Syncing Queue...'}
+              </Text>
             </View>
             <Text style={styles.progressPercent}>{uploadProgress.overallProgress}% Complete</Text>
           </View>
 
           <Text style={styles.progressFileLabel} numberOfLines={1}>
-            Uploading File ({uploadProgress.activeFileIndex}/{uploadProgress.totalFiles}): {uploadProgress.activeFileName}
+            Uploading File: {uploadProgress.activeFileName} ({uploadProgress.fileProgress}%)
           </Text>
 
           <View style={[styles.progressBarBg, { marginVertical: 8 }]}>
             <View
               style={[
                 styles.progressBarFill,
-                { width: `${uploadProgress.fileProgress}%`, backgroundColor: '#34C759' },
+                { width: `${uploadProgress.overallProgress}%`, backgroundColor: '#34C759' },
               ]}
             />
           </View>
 
           <View style={styles.progressSubInfo}>
-            <Text style={styles.progressSubText}>File Progress: {uploadProgress.fileProgress}%</Text>
+            <Text style={styles.progressSubText}>App Progress: {uploadProgress.overallProgress}%</Text>
             <Text style={styles.progressSubText}>
-              Uploaded: {uploadedForms.length} of {queue.length} applications
+              {uploadProgress.totalForms > 1
+                ? `Application ${uploadProgress.currentFormIndex} of ${uploadProgress.totalForms}`
+                : '1 Application'}
             </Text>
           </View>
         </View>
-      )}
+      ) : pendingForms.length > 0 ? (
+        <View style={[styles.progressCard, !isConnected && styles.progressCardPaused]}>
+          <View style={styles.progressHeader}>
+            <View style={styles.progressHeaderLeft}>
+              <Icon
+                name={isConnected ? 'time-outline' : 'cloud-offline-outline'}
+                size={18}
+                color={isConnected ? '#007AFF' : '#FF9500'}
+              />
+              <Text style={[styles.progressTitle, { color: isConnected ? '#007AFF' : '#FF9500' }]}>
+                {isConnected ? 'Sync Scheduled' : 'Sync Paused (Offline)'}
+              </Text>
+            </View>
+            <Text style={[styles.progressPercent, { color: isConnected ? '#007AFF' : '#FF9500' }]}>
+              {pendingForms.length} Form{pendingForms.length > 1 ? 's' : ''}
+            </Text>
+          </View>
+          <View style={styles.progressSubInfo}>
+            <Text style={styles.progressSubText} numberOfLines={1}>
+              {isConnected
+                ? 'Preparing to sync your application data...'
+                : 'Saved to local cache. Will resume when online.'}
+            </Text>
+          </View>
+        </View>
+      ) : null}
 
       {/* Full Screen Tab Contents */}
       <View style={styles.tabContent}>
@@ -203,68 +310,13 @@ export const OfflineScreen = () => {
                 <Text style={styles.emptyQueueSub}>No applications are waiting to upload.</Text>
               </View>
             ) : (
-              pendingForms.map((form, idx) => (
-                <View key={form.id} style={styles.queueCard}>
-                  <View style={styles.queueCardHeader}>
-                    <View style={styles.queueIndex}>
-                      <Text style={styles.queueIndexText}>{idx + 1}</Text>
-                    </View>
-                    <View style={styles.queueInfo}>
-                      <Text style={styles.queueTitle} numberOfLines={1}>
-                        {form.name}
-                      </Text>
-                      <Text style={styles.queueCategory}>{form.category} • {form.price}</Text>
-                    </View>
-                    <View style={[styles.statusBadge, getStatusStyle(form.status)]}>
-                      {getStatusIcon(form.status)}
-                      <Text style={styles.statusBadgeText}>{form.status}</Text>
-                    </View>
-                  </View>
-                  <View style={{ paddingHorizontal: 6, marginTop: 6 }}>
-                    <Text style={{ fontSize: 12, color: '#5C5C5F' }} numberOfLines={1}>
-                      Address: {form.address}
-                    </Text>
-                  </View>
-                  <View style={styles.queueCardFooter}>
-                    <Text style={styles.footerDate}>
-                      Submitted: {new Date(form.submittedAt).toLocaleTimeString()}
-                    </Text>
-                    <Text style={styles.footerFiles}>
-                      {form.attachments.images.length} Image(s) | {form.attachments.videos.length} Video(s) | {form.attachments.documents.length} Doc(s)
-                    </Text>
-                  </View>
-                </View>
-              ))
+              pendingForms.map((form) => renderQueueCard(form))
             )}
 
             {uploadedForms.length > 0 && (
               <>
                 <Text style={[styles.sectionHeading, { marginTop: 20 }]}>Completed Submissions</Text>
-                {uploadedForms.map((form) => (
-                  <TouchableOpacity
-                    key={form.id}
-                    style={[styles.queueCard, { opacity: 0.95 }]}
-                    activeOpacity={0.7}
-                    onPress={() => {
-                      setPreviewForm(form);
-                      setPreviewVisible(true);
-                    }}
-                  >
-                    <View style={styles.queueCardHeader}>
-                      <Icon name="checkmark-circle" size={24} color="#34C759" />
-                      <View style={[styles.queueInfo, { marginLeft: 10 }]}>
-                        <Text style={styles.queueTitle} numberOfLines={1}>
-                          {form.name}
-                        </Text>
-                        <Text style={styles.queueCategory}>{form.category} • {form.price}</Text>
-                      </View>
-                      <View style={[styles.statusBadge, styles.statusUploaded]}>
-                        <Icon name="eye-outline" size={14} color="#34C759" style={{ marginRight: 2 }} />
-                        <Text style={[styles.statusBadgeText, { color: '#34C759' }]}>View</Text>
-                      </View>
-                    </View>
-                  </TouchableOpacity>
-                ))}
+                {uploadedForms.map((form) => renderQueueCard(form))}
               </>
             )}
           </ScrollView>
@@ -547,5 +599,40 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#8E8E93',
     fontWeight: '500',
+  },
+  cardMainRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  cardInfoCol: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  cardSubText: {
+    fontSize: 13,
+    color: '#5C5C5F',
+    marginTop: 2.5,
+    fontWeight: '500',
+  },
+  cardDateText: {
+    fontSize: 11.5,
+    color: '#8E8E93',
+    marginTop: 3.5,
+  },
+  cardActionsCol: {
+    alignItems: 'flex-end',
+  },
+  iconActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  iconBtn: {
+    padding: 6,
+  },
+  progressCardPaused: {
+    backgroundColor: '#FFF2E5',
+    borderColor: '#FFD1A4',
   },
 });

@@ -1,5 +1,6 @@
 import NetInfo from '@react-native-community/netinfo';
 import { useOfflineStore, FormSubmission, Attachment } from '../store/useOfflineStore';
+import { StorageService } from './StorageService';
 
 let isProcessing = false;
 let unsubscribeNetInfo: (() => void) | null = null;
@@ -14,6 +15,17 @@ export const SyncManager = {
     }
 
     unsubscribeNetInfo = NetInfo.addEventListener((state) => {
+      // If store hasn't loaded database and settings yet, do not react
+      if (!useOfflineStore.getState().hasLoaded) {
+        return;
+      }
+
+      // If offline simulation is active, ignore real network changes
+      if (useOfflineStore.getState().isOfflineSimulated) {
+        useOfflineStore.getState().setConnected(false);
+        return;
+      }
+
       // NetInfo status can be transient; check if connected and has internet reachability
       const isConnected = !!state.isConnected && (state.isInternetReachable === null ? true : !!state.isInternetReachable);
       const wasConnected = useOfflineStore.getState().isConnected;
@@ -27,12 +39,27 @@ export const SyncManager = {
       }
     });
 
-    // Fetch initial network status and run queue once loaded
-    NetInfo.fetch().then((state) => {
-      const isConnected = !!state.isConnected && (state.isInternetReachable === null ? true : !!state.isInternetReachable);
-      useOfflineStore.getState().setConnected(isConnected);
-      this.processQueue();
-    });
+    // Wait for store to be loaded before checking status to avoid race conditions
+    const checkStatus = () => {
+      const store = useOfflineStore.getState();
+      if (!store.hasLoaded) {
+        setTimeout(checkStatus, 50);
+        return;
+      }
+
+      if (store.isOfflineSimulated) {
+        store.setConnected(false);
+        return;
+      }
+
+      NetInfo.fetch().then((state) => {
+        const isConnected = !!state.isConnected && (state.isInternetReachable === null ? true : !!state.isInternetReachable);
+        store.setConnected(isConnected);
+        this.processQueue();
+      });
+    };
+
+    checkStatus();
   },
 
   /**
@@ -64,6 +91,13 @@ export const SyncManager = {
     store.setSyncing(true);
 
     try {
+      const initialQueue = useOfflineStore.getState().queue;
+      const pendingFormsList = initialQueue.filter(
+        (form) => form.status === 'Pending'
+      );
+      const totalForms = pendingFormsList.length;
+      let currentFormIndex = 1;
+
       while (true) {
         // Fetch queue fresh in every iteration
         const currentQueue = useOfflineStore.getState().queue;
@@ -77,12 +111,13 @@ export const SyncManager = {
         }
 
         console.log(`Processing form: ${nextPendingForm.name} (ID: ${nextPendingForm.id})`);
-        const success = await this.uploadFormWithRetries(nextPendingForm);
+        const success = await this.uploadFormWithRetries(nextPendingForm, currentFormIndex, totalForms);
         if (!success) {
           console.log(`Form ${nextPendingForm.id} failed upload cycle.`);
         } else {
           console.log(`Form ${nextPendingForm.id} uploaded successfully.`);
         }
+        currentFormIndex++;
       }
     } catch (error) {
       console.error('Critical error in offline sync queue:', error);
@@ -96,29 +131,29 @@ export const SyncManager = {
   /**
    * Handles individual form upload and coordinates the 3-attempt retry loop
    */
-  async uploadFormWithRetries(form: FormSubmission): Promise<boolean> {
+  async uploadFormWithRetries(form: FormSubmission, currentFormIndex = 1, totalForms = 1): Promise<boolean> {
     const store = useOfflineStore.getState();
     const maxRetries = 3;
 
     // Set form status to Uploading
-    store.updateFormStatus(form.id, 'Uploading');
+    await store.updateFormStatus(form.id, 'Uploading');
 
     while (form.retryCount < maxRetries) {
       // Re-verify network status before starting an attempt
       if (!useOfflineStore.getState().isConnected) {
-        store.updateFormStatus(form.id, 'Pending');
+        await store.updateFormStatus(form.id, 'Pending');
         return false;
       }
 
       try {
-        await this.uploadFormFilesAndSubmit(form);
-        store.updateFormStatus(form.id, 'Uploaded');
+        await this.uploadFormFilesAndSubmit(form, currentFormIndex, totalForms);
+        await store.updateFormStatus(form.id, 'Uploaded');
         return true;
       } catch (error: any) {
         const errorMsg = error?.message || 'Unknown network error';
         console.warn(`Upload attempt ${form.retryCount + 1} failed for form ${form.id}:`, errorMsg);
 
-        store.incrementRetryCount(form.id);
+        await store.incrementRetryCount(form.id);
 
         // Fetch refreshed status of the form to check retry progress
         const refreshedForm = useOfflineStore.getState().queue.find((f) => f.id === form.id);
@@ -127,7 +162,7 @@ export const SyncManager = {
 
         if (form.retryCount >= maxRetries) {
           // Persist error status details
-          store.updateFormStatus(form.id, 'Failed', {
+          await store.updateFormStatus(form.id, 'Failed', {
             message: `Failed after 3 attempts. Last error: ${errorMsg}`,
             response: error?.response || 'No additional response headers details available',
           });
@@ -147,7 +182,7 @@ export const SyncManager = {
   /**
    * Uploads form attachments one-by-one, tracks progress, and executes metadata POST
    */
-  async uploadFormFilesAndSubmit(form: FormSubmission): Promise<any> {
+  async uploadFormFilesAndSubmit(form: FormSubmission, currentFormIndex: number, totalForms: number): Promise<any> {
     const store = useOfflineStore.getState();
 
     // Group all attachment types into a single flat array to index them easily
@@ -174,11 +209,14 @@ export const SyncManager = {
         totalFiles,
         fileProgress: 0,
         overallProgress: Math.round((i / totalFiles) * 100),
+        currentFormIndex,
+        totalForms,
       });
 
       // Upload file with XHR upload listener
+      const resolvedUri = StorageService.resolveLocalUri(file.uri);
       const fileUrl = await this.uploadSingleFileWithXHR(
-        file.uri,
+        resolvedUri,
         file.name,
         file.type,
         'https://tmpfiles.org/api/v1/upload',
@@ -190,6 +228,8 @@ export const SyncManager = {
             totalFiles,
             fileProgress: progress,
             overallProgress: Math.round(((i + progress / 100) / totalFiles) * 100),
+            currentFormIndex,
+            totalForms,
           });
         }
       );

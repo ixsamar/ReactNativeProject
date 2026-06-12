@@ -430,7 +430,6 @@ export const OfflineForm: React.FC<OfflineFormProps> = ({ onSuccess }) => {
       };
 
       setDocuments([mockDoc]);
-      Alert.alert('Developer Mode', `Pre-filled form with unique application details for "${randName}".`);
     } catch (e) {
       console.error('Failed to auto-fill:', e);
     } finally {
@@ -448,6 +447,20 @@ export const OfflineForm: React.FC<OfflineFormProps> = ({ onSuccess }) => {
     setIsSaving(true);
 
     try {
+      // Check device storage limit (90% full)
+      const stats = await StorageService.getStorageStats();
+      if (stats.totalBytes > 0) {
+        const filledPercentage = ((stats.totalBytes - stats.freeBytes) / stats.totalBytes) * 100;
+        if (filledPercentage >= 90) {
+          setIsSaving(false);
+          Alert.alert(
+            'Storage Limit Reached',
+            'You reached the limit to store in offline.'
+          );
+          return;
+        }
+      }
+
       const formFields = { name, description, category, email, phone, address, price, notes };
       const attachments = { images, videos, documents };
 

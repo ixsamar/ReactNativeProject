@@ -11,7 +11,8 @@ import {
   Dimensions,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
-import { FormSubmission, Attachment } from '../store/useOfflineStore';
+import { FormSubmission } from '../store/useOfflineStore';
+import { StorageService } from '../services/StorageService';
 
 interface FormPreviewModalProps {
   visible: boolean;
@@ -130,7 +131,7 @@ export const FormPreviewModal: React.FC<FormPreviewModalProps> = ({ visible, for
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.mediaRow}>
                 {form.attachments.images.map((img) => (
                   <View key={img.id} style={styles.imageWrapper}>
-                    <Image source={{ uri: img.uri }} style={styles.imagePreview} />
+                    <Image source={{ uri: StorageService.resolveLocalUri(img.uri) }} style={styles.imagePreview} />
                     <View style={styles.mediaLabelContainer}>
                       <Text style={styles.mediaLabelText} numberOfLines={1}>
                         {img.name}
