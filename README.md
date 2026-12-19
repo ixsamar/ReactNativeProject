@@ -1,97 +1,113 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Mini Trading App
 
-# Getting Started
+A React Native take-home trading app featuring live socket price updates, an interactive multi-timeframe historical chart, and a synced watchlist across screens.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Features
 
-## Step 1: Start Metro
+- **Live Markets List (NSE · INR `₹`)**
+  - Displays 14 flagship Indian equities (`RELIANCE`, `TCS`, `HDFCBANK`, `INFY`, `ICICIBANK`, `BHARTIARTL`, `SBIN`, `ITC`, `LT`, `MARUTI`, `WIPRO`, `TATAMOTORS`, `ADANIENT`, `ZOMATO`) formatted in `en-IN` rupees (`₹`) with Crores / Lakh Crores market caps and volumes.
+  - Real-time updates stream through a swappable socket transport (`MarketTransport`) with batched ticks, per-symbol volatility, and subtle green/red flash feedback on price movement.
+  - Live connection status pill (`Live`, `Connecting`, `Reconnecting`, `Offline`, `Paused`) — tap it to pause or resume the stream and verify lifecycle transitions.
+  - Search by ticker, company name, or sector; filter by `All`, `Gainers`, `Losers`, or `Starred`; cycle sort by `A-Z`, `Price`, `Change %`, or `Volume`.
+- **Stock Detail & Interactive Chart**
+  - Hero live price with period-aware dollar and percentage delta.
+  - Scrubbable `react-native-svg` line/area chart (`PanResponder`) with crosshair dot, gradient fill, previous-close reference line on `1D`, and live right-edge updates as new ticks arrive.
+  - Timeframe selector: `1D`, `1W`, `1M`, `3M`, `1Y`, `ALL`.
+  - Key statistics grid (`Open`, `Previous Close`, `Day High`, `Day Low`, `Volume`, `Market Cap`, `P/E Ratio`, `52W Range`) and company overview.
+- **Synced Watchlist**
+  - Star/unstar from any row or the detail screen — reflected immediately on the `Markets` filter, `Watchlist` tab, tab badge count, and detail header.
+  - Watchlist summary strip showing average daily move, gainers, and decliners, pull-to-refresh reconnect, and an empty state with a shortcut back to `Markets`.
+- **Paper Trading & Portfolio**
+  - `Buy` / `Sell` order sheet on `StockDetail` with quick share presets, buying-power and share-count validation, live order total, and confirmation toasts.
+  - Dedicated `Portfolio` tab displaying total equity, invested vs. buying-power allocation bar, live unrealized P&L across open positions, and recent order activity.
+- **Live Price Alerts**
+  - Arm `Above` / `Below` target alerts from `StockDetail` with `-5%`, `-2%`, `+2%`, `+5%` presets or custom target prices.
+  - Alerts evaluate automatically inside `applyTicks` when live socket updates arrive, triggering an animated in-app toast banner that jumps directly to that stock.
+  - Active alert indicator bell appears on matching rows in `Markets` and `Watchlist`, and alerts can be managed or cleared from `Portfolio`.
+- **52-Week Range & Feed Diagnostics**
+  - Visual 52-week range indicator bar on `StockDetail` showing current price percentile.
+  - Pull-to-refresh reconnect on `Markets` / `Watchlist`, plus a **Drop Feed** diagnostic button in `Portfolio` to verify exponential-backoff socket recovery live.
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## Project Structure
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+```text
+.
+├── .agent/                      # Committed AI rules, skill checklist, and prompt log
+├── __tests__/                   # Jest tests for utils, store, and socket lifecycle
+├── src/
+│   ├── components/              # Reusable UI (StockRow, PriceChart, Sparkline, etc.)
+│   ├── data/                    # Stock profiles & deterministic historical generator
+│   ├── hooks/                   # AppState-aware feed hook & historical series memo
+│   ├── navigation/              # Native stack + bottom tabs
+│   ├── screens/                 # Markets, Watchlist, StockDetail
+│   ├── services/                # MarketTransport mock socket & watchlist storage adapter
+│   ├── store/                   # Normalized Zustand store & filter/sort helpers
+│   ├── theme/                   # Design tokens (colors, spacing, radius, typography)
+│   ├── types/                   # Shared domain & transport types
+│   └── utils/                   # Pure price formatters & SVG chart geometry
+└── App.tsx
+```
 
-```sh
-# Using npm
+## How to Run
+
+### Prerequisites
+- Node.js `>= 22.11.0`
+- Xcode (for iOS Simulator) or Android Studio (for Android Emulator)
+- CocoaPods (for iOS)
+
+### Install & Start
+
+```bash
+npm install
+
+# iOS (pods are already installed if unchanged)
+cd ios && bundle exec pod install && cd ..
+
+# Start Metro
 npm start
 
-# OR using Yarn
-yarn start
-```
-
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
+# In a separate terminal, run on iOS or Android
 npm run ios
-
-# OR using Yarn
-yarn ios
+# or
+npm run android
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+### Checks & Tests
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+```bash
+npx tsc --noEmit
+npm run lint
+npm test
+```
 
-## Step 3: Modify your app
+## Key Decisions & Trade-offs
 
-Now that you have successfully run the app, let's make changes!
+1. **Swappable socket transport (`MarketTransport`)**
+   - `MockMarketSocket` behaves like a real streaming socket: async connect, subscribe/unsubscribe, batched ticks, mean-reverting random walk scaled by each stock's volatility, and exponential-backoff reconnection.
+   - Keeping screens and store coupled only to `MarketTransport` means replacing the mock with a real `WebSocket` adapter requires zero UI changes, and reviewers can run the app immediately without starting a separate backend server.
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+2. **Normalized Zustand store + granular selectors**
+   - Quotes are stored as `Record<string, StockQuote>`. When a batch updates `RELIANCE` and `TCS`, untouched stock objects keep their exact reference.
+   - Each `StockRow` is wrapped in `React.memo` and subscribes strictly to its own symbol (`stocks[symbol]`, `watchlist[symbol]`, `tickDirections[symbol]`), preventing whole-list re-renders on every tick.
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+3. **Pure SVG charts & icons (`react-native-svg`)**
+   - Using `react-native-svg` (already installed in the project) avoids extra native linking, keeps icons crisp across densities, and gives full control over touch scrubbing and reference lines.
+   - `PanResponder` handles horizontal scrubbing cleanly without extra gesture-handler conflicts inside `ScrollView`.
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+4. **Tabular numerals (`tabular-nums`)**
+   - All live prices, percentages, and stats use `fontVariant: ['tabular-nums']` so numbers stay aligned and never jitter horizontally as ticks stream in.
 
-## Congratulations! :tada:
+5. **`AppState`-aware lifecycle**
+   - `useMarketFeed` disconnects the socket when the app enters the background and reconnects on return (unless manually paused), conserving battery and network resources like a production trading client.
 
-You've successfully run and modified your React Native App. :partying_face:
+6. **Watchlist persistence boundary**
+   - Adding `AsyncStorage` or `MMKV` would introduce a new native dependency requiring a native rebuild. Instead, `src/services/watchlistStorage.ts` provides a clean storage adapter interface backed by memory today — swapping in `AsyncStorage` or `MMKV` is a one-file change.
 
-### Now what?
+## AI Workflow
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+This repository commits its AI setup under `.agent/`:
+- **`.agent/rules/project-rules.md`** — Guardrails for architecture boundaries, performance, TypeScript discipline, and accessibility.
+- **`.agent/skills/trading-feature/SKILL.md`** — Repeatable checklist for extending the app.
+- **`.agent/prompts/build-prompts.md`** — Key prompts used across planning, implementation, and verification.
 
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+I used Antigravity (Gemini) to accelerate scaffolding, verify SVG geometry calculations, and generate unit test coverage, while guiding architecture choices, reviewing every component for performance and UX polish, and verifying TypeScript, linting, and tests end to end.
