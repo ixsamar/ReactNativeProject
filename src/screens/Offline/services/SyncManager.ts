@@ -1,6 +1,12 @@
+import { Platform } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { useOfflineStore, FormSubmission, Attachment } from '../store/useOfflineStore';
 import { StorageService } from './StorageService';
+
+const getApiBaseUrl = () => {
+  // Replace this URL with your global ngrok/tunnel URL when testing on multiple physical devices
+  return Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
+};
 
 let isProcessing = false;
 let unsubscribeNetInfo: (() => void) | null = null;
@@ -219,7 +225,7 @@ export const SyncManager = {
         resolvedUri,
         file.name,
         file.type,
-        'https://tmpfiles.org/api/v1/upload',
+        `${getApiBaseUrl()}/api/upload`,
         (progress) => {
           store.updateFormProgress({
             formId: form.id,
@@ -237,8 +243,7 @@ export const SyncManager = {
       uploadedUrls[file.id] = fileUrl;
     }
 
-    // After uploading attachments, submit the final JSON metadata payload
-    // jsonplaceholder.typicode.com echoes submissions and is a perfect target for testing metadata uploads
+    // After uploading attachments, submit the final JSON metadata payload to our backend
     const metadataPayload = {
       title: form.name,
       body: JSON.stringify({
@@ -255,7 +260,7 @@ export const SyncManager = {
       userId: 1,
     };
 
-    const response = await fetch('https://jsonplaceholder.typicode.com/posts', {
+    const response = await fetch(`${getApiBaseUrl()}/api/applications`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -9,6 +9,7 @@ import DrawerNav from './DrawerNav';
 import Home from '../screens/Home';
 import Settings from '../screens/Settings';
 import Offline from '../screens/Offline';
+import HistoryScreen from '../screens/History';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Drawer = createDrawerNavigator<DrawerParamList>();
@@ -20,6 +21,8 @@ const RootNavigator = () => {
             <Stack.Navigator screenOptions={{ headerShown: false }}>
                 <Stack.Screen name='DrawerNavigator' component={DrawerNavigator} />
                 <Stack.Screen name='Offline' component={Offline} />
+              
+
 
             </Stack.Navigator>
         </NavigationContainer>
@@ -49,6 +52,8 @@ const BottomNavigator = () => {
                     iconName = focused ? 'home' : 'home-outline';
                 } else if (route.name === 'Settings') {
                     iconName = focused ? 'settings' : 'settings-outline';
+                } else if (route.name === 'History') {
+                    iconName = focused ? 'cloud-done' : 'cloud-done-outline';
                 }
 
                 return (
@@ -62,6 +67,7 @@ const BottomNavigator = () => {
         })}
         >
             <Bottom.Screen name='Home' component={Home} />
+            <Bottom.Screen name='History' component={HistoryScreen} />
             <Bottom.Screen name='Settings' component={Settings} />
         </Bottom.Navigator>
     )

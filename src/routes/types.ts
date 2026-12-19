@@ -12,4 +12,5 @@ export type DrawerParamList = {
 export type BottomParamList = {
   Home: undefined;
   Settings: undefined;
+  History: undefined;
 };
